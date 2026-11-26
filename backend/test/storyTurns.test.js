@@ -405,29 +405,33 @@ test("with nobody present there is no one to reply", async () => {
 
 test("the story engine plays the scene once for every AI character present", async () => {
   const classifier = classifierScoring({ fear: 0.8, anger: 0.5, neutral: 0.1 });
-  let classifiedCount = 0;
-  const countingClassifier = {
+  const classifiedTexts = [];
+  const recordingClassifier = {
     async classify(text) {
-      classifiedCount += 1;
+      classifiedTexts.push(text);
       return classifier.classify(text);
     },
   };
   const { services, mara, brann, chat } = await setupStory([protocolReply(MARA_REPLY)], {
     storyConfig,
-    emotionClassifier: countingClassifier,
+    emotionClassifier: recordingClassifier,
   });
   const events = await drain(services.chats.send(chat.id, "*draws a knife*"));
 
-  assert.equal(classifiedCount, 1);
-  const engineEvent = events.find((event) => event.type === "engine");
+  assert.deepEqual(classifiedTexts, ["*draws a knife*", MARA_REPLY.text]);
+  const [sceneEvent, replyEvent] = events.filter((event) => event.type === "engine");
   assert.deepEqual(
-    engineEvent.characters.map((played) => played.characterId),
+    sceneEvent.characters.map((played) => played.characterId),
     [mara.id, brann.id],
   );
+  assert.deepEqual(
+    replyEvent.characters.map((played) => played.characterId),
+    [mara.id],
+    "only the speaker's own words move her again",
+  );
   const saved = events.at(-1).chat;
-  assert.equal(saved.engines[mara.id].scene, 1);
+  assert.equal(saved.engines[mara.id].scene, 2);
   assert.equal(saved.engines[brann.id].scene, 1);
-  assert.equal(saved.engine.scene, 1);
 });
 
 test("requests ask for caching; Anthropic and Bedrock mark the prefix and history", async () => {

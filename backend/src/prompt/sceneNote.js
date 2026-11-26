@@ -64,6 +64,15 @@ function describeBannedPhrases(bannedPhrases) {
   );
 }
 
+// The story's own rules, from the system prompt, restated every turn for the same reason.
+function describeStoryRules(storyRules) {
+  if (storyRules.length === 0) {
+    return "";
+  }
+  const bulletedRules = storyRules.map((rule) => `- ${rule}`);
+  return ["Keep to the rules of this story in this reply:", ...bulletedRules].join("\n");
+}
+
 // The scene note's last line. The notes-only request (services/missingNotes.js) leaves it out,
 // since there the reply is already written.
 export function replyInstruction(speakerName) {
@@ -74,6 +83,7 @@ export function replyInstruction(speakerName) {
 // recall: { characterName, query, memoryLines } or null.
 // timeNote: the real-world time line (prompt/describeTime.js), or "" to leave it out.
 // bannedPhrases: words and phrases from Settings that no reply may use.
+// storyRules: the story's own rules, restated so they aren't forgotten.
 export function buildSceneNote({
   scene,
   timeNote = "",
@@ -85,6 +95,7 @@ export function buildSceneNote({
   speakerName,
   recall = null,
   bannedPhrases = [],
+  storyRules = [],
 }) {
   const sections = [
     NOTE_OPENING,
@@ -96,6 +107,7 @@ export function buildSceneNote({
     describeList("From the world notes:", worldNotes, describeWorldNote),
     characterSheet,
     describeRecall(recall),
+    describeStoryRules(storyRules),
     describeBannedPhrases(bannedPhrases),
     replyInstruction(speakerName),
   ];

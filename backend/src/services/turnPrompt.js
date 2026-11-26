@@ -221,6 +221,7 @@ export function createTurnPrompt({ lore, storyEngine, memoryIndex }) {
       recall: recalled,
       timeNote,
       bannedPhrases: bannedPhrases.map(neutralizePromptText),
+      storyRules: story.rules ?? [],
     });
   }
 

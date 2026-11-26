@@ -1,7 +1,7 @@
-// One provider's settings: credentials, model, other fields, "Use for chat" and a connection test.
+// One provider's settings: credentials, model, other fields and a connection test.
 import styled from "styled-components";
 import { View, Row, Text } from "../../ui/primitives/index.js";
-import { Heading2, RadioOption } from "../atoms/index.js";
+import { Heading2 } from "../atoms/index.js";
 import { ProviderFields } from "./ProviderFields.jsx";
 import { ConnectionTest } from "./ConnectionTest.jsx";
 
@@ -30,7 +30,6 @@ const Description = styled(Text)`
 export function ProviderCard({
   provider,
   settings,
-  onUse,
   onSaveField,
   onFetchModels,
   onFetched,
@@ -42,11 +41,6 @@ export function ProviderCard({
     <Card as="section" $isActive={isActive}>
       <Header>
         <Heading2>{provider.name}</Heading2>
-        <RadioOption
-          label="Use for chat"
-          isSelected={isActive}
-          onSelect={() => onUse(provider.id)}
-        />
       </Header>
       <Description>{provider.description}</Description>
       <ProviderFields

@@ -54,6 +54,7 @@ export function newCharacter({ id, name, role, personality, fields = {} }) {
     abilities: defaultAbilities(),
     skills: [],
     inventory: [],
+    regard: 0,
     ...fields,
     personality,
     memory: [],

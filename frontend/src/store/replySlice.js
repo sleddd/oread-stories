@@ -41,8 +41,8 @@ export function createReplySlice({ api }) {
       remembering() {
         updateStreamingReply({ phase: "remembering" });
       },
-      // The scene moved the cast: show the new engine state straight away, and the new dials if
-      // the selected character is one of those moved.
+      // The scene or a reply moved the cast: show the new engine state straight away, and the new
+      // dials if the selected character is one of those moved.
       engine(event) {
         const characters = event.characters ?? [];
         const selected = characters.find((character) => {

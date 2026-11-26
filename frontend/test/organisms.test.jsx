@@ -364,7 +364,6 @@ describe("ProviderCard", () => {
     const props = {
       provider: anthropic,
       settings: sampleSettings(),
-      onUse: vi.fn(),
       onSaveField: vi.fn(),
       onFetchModels: vi.fn(),
       onFetched: vi.fn(),
@@ -380,10 +379,6 @@ describe("ProviderCard", () => {
     const card = screen.getByRole("heading", { name: "Claude" }).closest("section");
     expect(within(card).getByText("Saved …1234")).toBeInTheDocument();
     expect(within(card).getByLabelText("Model")).toHaveValue("claude-sonnet-5-5");
-    expect(within(card).getByRole("radio", { name: "Use for chat" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
   });
 
   it("saves a plain field when it loses focus", async () => {

@@ -11,6 +11,10 @@ const ACTIVE_CHAT_STORAGE_KEY = "oread.chat";
 const CONTEXT_REFRESH_DELAY_MILLISECONDS = 250;
 const SHIFT_REFRESH_DELAY_MILLISECONDS = 300;
 
+function withoutChat(chats, chatId) {
+  return chats.filter((listedChat) => listedChat.id !== chatId);
+}
+
 export function createChatSlice({ api, platform }) {
   return (set, get) => {
     function rememberActiveChat(chatId) {
@@ -163,7 +167,11 @@ export function createChatSlice({ api, platform }) {
         }
         try {
           await api.deleteChat(chat.id);
+          // Gone from the list at once, and kept out of the reload in case it answers with a
+          // copy from just before the delete.
+          set({ chats: withoutChat(get().chats, chat.id) });
           await get().loadChats();
+          set({ chats: withoutChat(get().chats, chat.id) });
           if (get().activeChat?.id !== chat.id) {
             return;
           }

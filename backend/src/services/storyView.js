@@ -13,10 +13,10 @@ export function summarizeStory(story) {
   };
 }
 
-// Characters saved before inventories existed carry none.
+// Characters saved before inventories and regard existed carry none, and are neutral.
 export function describeCharacter(character) {
   const { memory, ...visibleFields } = character;
-  return { inventory: [], ...visibleFields, memoryCount: memory.length };
+  return { inventory: [], regard: 0, ...visibleFields, memoryCount: memory.length };
 }
 
 // Stories saved before rules, opening scenes and reply styles existed get the defaults.

@@ -149,10 +149,18 @@ function ProviderSettings({ settings, actions }) {
     }
   }
 
-  // The provider whose fields are open: the one in use, until another card is chosen.
+  // The provider whose fields are open. Choosing a card also puts it in use for chat; it is held
+  // here so the card highlights at once, before the save comes back.
   const [shownProviderId, setShownProviderId] = useState(settings.provider);
   const shownProvider =
     PROVIDERS.find((provider) => provider.id === shownProviderId) ?? PROVIDERS[0];
+
+  function chooseProvider(providerId) {
+    setShownProviderId(providerId);
+    if (providerId !== settings.provider) {
+      useProvider(providerId);
+    }
+  }
 
   return (
     <ProviderGrid>
@@ -160,13 +168,12 @@ function ProviderSettings({ settings, actions }) {
         providers={PROVIDERS}
         selectedId={shownProvider.id}
         activeId={settings.provider}
-        onSelect={setShownProviderId}
+        onSelect={chooseProvider}
       />
       <ProviderCard
         key={shownProvider.id}
         provider={shownProvider}
         settings={settings}
-        onUse={useProvider}
         onSaveField={(providerId, fieldKey, value) =>
           actions.patchSettings({ [providerId]: { [fieldKey]: value } })
         }

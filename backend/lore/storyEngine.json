@@ -93,6 +93,16 @@
     "safetyEffects": { "reactivity": -0.5, "valence": 0.5 }
   },
 
+  "empathy": {
+    "description": "How a character takes the person's own feelings (a message about themselves, not aimed at the character). Empathy 0..1 = baseline + regard (-2 despises .. +2 in love) x regardWeight + each dial x its weight. The more empathy, the more a hard moment becomes concern (goal_impact x concernShare, no threat, no loss of control, safety at least trustSafety) instead of an attack; at closenessThreshold and above it counts as intimacy.",
+    "baseline": 0.4,
+    "regardWeight": 0.25,
+    "dialWeights": { "communion": 0.1, "reactivity": -0.08, "attach_avoidance": -0.05 },
+    "concernShare": 0.3,
+    "trustSafety": 0.3,
+    "closenessThreshold": 0.6
+  },
+
   "ledgerLimit": 60,
   "recentSceneCount": 8
 }

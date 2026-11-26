@@ -21,7 +21,7 @@ import {
   TraitMixer,
   OutputPanel,
 } from "../components/organisms/index.js";
-import { Section, SavedField, Tabs } from "../components/molecules/index.js";
+import { RegardField, Section, SavedField, Tabs } from "../components/molecules/index.js";
 import {
   Button,
   Heading2,
@@ -172,6 +172,13 @@ function PersonalitySection({ state, actions }) {
 function BackstorySection({ character, onSave }) {
   return (
     <View>
+      {character.role === "ai" && (
+        <RegardField
+          characterName={character.name}
+          value={character.regard ?? 0}
+          onSave={(regard) => onSave({ regard })}
+        />
+      )}
       <SavedField
         label="Summary"
         hint="One or two lines. Everyone's summary goes with every reply."

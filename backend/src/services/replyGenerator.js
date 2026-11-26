@@ -11,9 +11,11 @@
 //      character, or asks to recall something, the call is cancelled before any text is shown
 //      and made again (at most once for each, so at most two extra calls):  start, recall?, …
 //   4. Save the reply with its speaker:  done | error
-//   5. Act on the hidden notes:  updates?, memory?, world?, story?, then the saved chat.
-// Regenerating replays the same scene: it doesn't appraise again, and it undoes the old version's
-// notes before applying the new ones.
+//   5. With the story engine on, the local model reads the reply the way a person's words would
+//      be read, and what the speaker expressed moves their mood:  engine | engine_skipped
+//   6. Act on the hidden notes:  updates?, memory?, world?, story?, then the saved chat.
+// Regenerating replays the same scene: it doesn't appraise it again. It undoes the old version's
+// mood change and notes before applying the new ones.
 import { badRequest, conflict } from "../http/errors.js";
 import { profileOf } from "../lore/shift.js";
 import { conversationTurns } from "./context.js";
@@ -262,8 +264,24 @@ export function createReplyGenerator({
     }
   }
 
-  async function shouldPlayScene(sceneEvent) {
-    if (sceneEvent === null || !storyEngine) {
+  // Reads the finished reply and moves its speaker's mood. Yields the engine's events.
+  async function* playReply({ chatId, replyId, outcome, story }) {
+    try {
+      const played = await storyEngine.playReply({
+        chatId,
+        replyId,
+        characterId: outcome.speakerId,
+        replyText: outcome.text,
+      });
+      yield engineEvent(story, played, outcome.speakerId);
+    } catch (error) {
+      const message = `The story engine skipped this scene: ${error.message}`;
+      yield { type: "engine_skipped", message };
+    }
+  }
+
+  async function isEngineOn() {
+    if (!storyEngine) {
       return false;
     }
     return storyEngine.isEnabled();
@@ -663,8 +681,9 @@ export function createReplyGenerator({
     }
     const savedSettings = await settings.load();
     const sceneEvent = newSceneEvent(chat, content);
-    const playsScene = await shouldPlayScene(sceneEvent);
-    return { story, predicted, savedSettings, sceneEvent, playsScene };
+    const isEngineEnabled = await isEngineOn();
+    const playsScene = isEngineEnabled && sceneEvent !== null;
+    return { story, predicted, savedSettings, sceneEvent, playsScene, isEngineEnabled };
   }
 
   return async function* generateReply(chatId, { content, timeZone, signal }) {
@@ -736,6 +755,10 @@ export function createReplyGenerator({
     const saved = await saveOutcome({ chatId, replyId, outcome, isRegenerating, story });
     yield finishEvent(outcome);
     let finalChat = saved.chat;
+    if (start.isEngineEnabled && outcome.text && !outcome.error) {
+      yield* playReply({ chatId, replyId, outcome, story });
+      finalChat = await repository.findChat(chatId);
+    }
     if (outcome.text && !outcome.error && !isMemoryFirst) {
       const outcomeWithNotes = await withMissingNotes({ outcome, story, signal });
       const verdict = await recordMemoryOutcome(outcomeWithNotes);

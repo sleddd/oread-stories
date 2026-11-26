@@ -37,9 +37,10 @@ export const LOREBOOK_FOOTER =
   "are coupled in real models, so extreme values on several axes at once can interfere.";
 
 export const STORY_ENGINE_NOTE =
-  "Each message you send is read by a small emotion model on this machine. The scene moves the " +
-  "character's mood, builds or eases stress, shifts Stability and Plasticity for now, and — when " +
-  "experiences repeat — slowly changes their traits.";
+  "A small emotion model on this machine reads each scene before the character replies, and then " +
+  "reads the character's reply the way a person's words would be read. Both move only the " +
+  "character: their mood, their stress, Stability and Plasticity for now, and — when experiences " +
+  "repeat — slowly their traits.";
 
 export const APPRAISING_STATUS = "Reading the scene…";
 // Featherless chats: a memory model records what happened before the reply is written.

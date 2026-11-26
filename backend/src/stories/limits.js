@@ -33,6 +33,9 @@ export const MAX_SKILL_NOTE_LENGTH = 300;
 export const MIN_SKILL_LEVEL = 0;
 export const MAX_SKILL_LEVEL = 10;
 export const MAX_INVENTORY_ITEMS = 40;
+// How a character feels about the person: −2 despises them, 0 neutral, +2 in love.
+export const MIN_REGARD = -2;
+export const MAX_REGARD = 2;
 export const MAX_ITEM_NAME_LENGTH = 80;
 export const MAX_ITEM_NOTE_LENGTH = 200;
 

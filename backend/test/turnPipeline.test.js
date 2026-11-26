@@ -9,6 +9,7 @@ import { newStory, newCharacter, newMemoryEntry, emptyScene } from "../src/stori
 import { buildSystemPrefix } from "../src/prompt/systemPrefix.js";
 import { buildCharacterSheet } from "../src/prompt/characterSheet.js";
 import { describeTime } from "../src/prompt/describeTime.js";
+import { buildSceneNote } from "../src/prompt/sceneNote.js";
 import { selectWorldNotes } from "../src/prompt/worldNotes.js";
 import { selectWorldState } from "../src/prompt/worldState.js";
 import { selectMemories, recentMemories } from "../src/prompt/selectMemories.js";
@@ -107,15 +108,16 @@ test("the system prefix holds the story, the roster and the protocol, never the 
 test("the reply style decides between spoken replies and story prose", () => {
   const story = sampleStory();
   const conversation = buildSystemPrefix(story);
-  assert.match(conversation, /Keep it short, usually two to five sentences/);
+  assert.match(conversation, /Keep it to a natural length/);
   assert.match(conversation, /\*asterisks\*/);
 
   story.replyStyle = "narration";
   const narration = buildSystemPrefix(story);
   assert.match(narration, /Write each reply as a passage of the story/);
   assert.match(narration, /Never use asterisks/);
-  assert.doesNotMatch(narration, /two to five sentences/);
-  assert.match(narration, /Never tell the person to eat, sleep/, "conduct rules apply to both");
+  assert.doesNotMatch(narration, /Keep it to a natural length/);
+  assert.match(narration, /Never send the person away/, "conduct rules apply to both");
+  assert.match(narration, /meet it with warmth first/);
 });
 
 test("the time line gives the writer's local time and mentions only a noticeable gap", () => {
@@ -149,6 +151,21 @@ test("the time line gives the writer's local time and mentions only a noticeable
     speakerName: "Mara",
   });
   assert.doesNotMatch(firstMessage, /It has been/);
+});
+
+test("the story's rules are restated in every scene note, just before the reply", () => {
+  const sceneNote = buildSceneNote({
+    scene: {},
+    presentCharacters: [],
+    playerName: "Atlas",
+    worldFacts: [],
+    worldNotes: [],
+    characterSheet: "",
+    speakerName: "Liam",
+    storyRules: ["Liam never cooks for Atlas."],
+  });
+  assert.match(sceneNote, /Keep to the rules of this story in this reply:\n- Liam never cooks/);
+  assert.ok(sceneNote.indexOf("never cooks") < sceneNote.indexOf("Write this reply as Liam"));
 });
 
 test("world notes and world state come in only when their keywords come up", () => {

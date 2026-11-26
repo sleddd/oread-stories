@@ -227,6 +227,17 @@ describe("chats", () => {
     expect(api.deleteChat).toHaveBeenCalledWith("chat-1");
   });
 
+  it("takes a deleted chat off the list even when the reload still has it", async () => {
+    const deleted = sampleChat({ id: "chat-1" });
+    const kept = sampleChat({ id: "chat-2" });
+    const api = createFakeApi({ listChats: vi.fn().mockResolvedValue([deleted, kept]) });
+    const { store } = createReadyStore({ api, state: { chats: [deleted, kept] } });
+
+    await store.getState().deleteChat(deleted);
+
+    expect(store.getState().chats.map((chat) => chat.id)).toEqual(["chat-2"]);
+  });
+
   it("opens the next chat after deleting the active one", async () => {
     const api = createFakeApi({
       listChats: vi.fn().mockResolvedValue([sampleChat({ id: "chat-2" })]),

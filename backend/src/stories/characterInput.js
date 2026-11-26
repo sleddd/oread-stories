@@ -1,11 +1,12 @@
 // Reads and checks request bodies for a character's own fields: name, role, summary, backstory,
-// abilities, skills and inventory. Personality dials go through services/personalityPatch.js
-// instead.
+// abilities, skills, inventory and regard (how they feel about the person, −2 to +2).
+// Personality dials go through services/personalityPatch.js instead.
 import {
   isObject,
   requireObject,
   optionalString,
   optionalInteger,
+  optionalNumber,
   rejectUnknownFields,
   requireSomeField,
   withoutMissingFields,
@@ -27,6 +28,8 @@ import {
   MAX_INVENTORY_ITEMS,
   MAX_ITEM_NAME_LENGTH,
   MAX_ITEM_NOTE_LENGTH,
+  MIN_REGARD,
+  MAX_REGARD,
 } from "./limits.js";
 
 const CHARACTER_FIELDS = [
@@ -37,6 +40,7 @@ const CHARACTER_FIELDS = [
   "abilities",
   "skills",
   "inventory",
+  "regard",
 ];
 
 function readName(name) {
@@ -164,6 +168,7 @@ function readCharacterFields(input) {
     abilities: readAbilities(input.abilities),
     skills: readSkills(input.skills),
     inventory: readInventory(input.inventory),
+    regard: optionalNumber(input.regard, "regard", { min: MIN_REGARD, max: MAX_REGARD }),
   };
   return withoutMissingFields(fields);
 }

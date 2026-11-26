@@ -54,7 +54,7 @@ function MasterDialRow({ label, masterDial }) {
 
 function LastScene({ appraisal }) {
   if (!appraisal) {
-    return <Note>No scenes yet. The engine reads each message you send.</Note>;
+    return <Note>No scenes yet. The engine reads each scene and each reply.</Note>;
   }
   const emotions = (appraisal.emotions ?? []).map((emotion) => emotion.label).join(", ");
   return (

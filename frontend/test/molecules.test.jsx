@@ -7,6 +7,7 @@ import {
   ChipGroup,
   SecretField,
   ModelField,
+  RegardField,
   Tabs,
   MoodLabel,
   ChatListItem,
@@ -183,6 +184,25 @@ describe("ModelField", () => {
     await userEvent.type(field, "new-model");
     fireEvent.blur(field);
     expect(onSave).toHaveBeenCalledWith("new-model");
+  });
+});
+
+describe("RegardField", () => {
+  it("names how the character feels and saves once the slider is still", async () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn();
+    renderWithTheme(<RegardField characterName="Liam" value={0} onSave={onSave} />);
+    expect(screen.getByText("Neutral")).toBeInTheDocument();
+
+    const slider = screen.getByLabelText("How Liam feels about you");
+    fireEvent.change(slider, { target: { value: "1.2" } });
+    fireEvent.change(slider, { target: { value: "2" } });
+    expect(screen.getAllByText("In love with you")).toHaveLength(2);
+    expect(onSave).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(2);
+    vi.useRealTimers();
   });
 });
 
