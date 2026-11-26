@@ -5,8 +5,12 @@
 // much they feel for the person instead comes from how they feel about them (`regard`, from
 // despising −2 to in love +2) and from their temperament (warmth, steadiness, closeness). A
 // character in love takes a hard day as concern and closeness; one who despises the person takes
-// it much as it was said. Messages aimed at the character are appraised as they are. Tuning
-// lives in storyEngine.json, "empathy"; without that section nothing changes. Pure.
+// it much as it was said. Messages aimed at the character are appraised as they are.
+// Being pushed away ("I want to be alone", "go away") is different: it is done to the character,
+// and it hurts more the more they care. The emotion model can't tell, since it hears the
+// speaker's feelings (often "desire" or "approval"), not what the words mean to the one sent
+// away, so those messages are recognised here and read as rejection. Tuning lives in
+// storyEngine.json, "empathy"; without that section nothing changes. Pure.
 
 const SECOND_PERSON = /\b(you|your|yours|you're|youre|yourself|u|ur)\b/i;
 const FIRST_PERSON = /\b(i|i'm|im|i've|ive|i'd|i'll|me|my|mine|myself)\b/i;
@@ -23,6 +27,17 @@ const DECLINING_PHRASE = new RegExp(
   "\\b(i don't want|i dont want|i do not want|i'd rather not|id rather not|i don't need|" +
     "i dont need|not right now|not now|leave it|drop it|stop asking|stop telling|" +
     "don't tell me|dont tell me|stop pushing|i said no|i'm working|im working|i'm busy|im busy)\\b",
+  "i",
+);
+
+// Pushing the character away: asking to be alone, or telling them to go.
+const PUSHING_AWAY_PHRASE = new RegExp(
+  "\\b(want to be alone|wanna be alone|need to be alone|want some time alone|" +
+    "need some time alone|want to be by myself|need to be by myself|leave me alone|leave me be|" +
+    "go away|just go|please go|please leave|just leave|you should go|you should leave|" +
+    "need space|need some space|want space|want some space|i want you to leave|" +
+    "i want you to go|i need you to leave|i need you to go|don't want you here|" +
+    "dont want you here|get out of my (room|house|face|sight))\\b",
   "i",
 );
 
@@ -51,6 +66,11 @@ function namesCharacter(text, characterName) {
 export function setsBoundary(eventText) {
   const text = String(eventText ?? "").trim();
   return OPENS_WITH_REFUSAL.test(text) || DECLINING_PHRASE.test(text);
+}
+
+// True when the message pushes the character away, such as "I want to be alone" or "go away".
+export function pushesAway(eventText) {
+  return PUSHING_AWAY_PHRASE.test(String(eventText ?? ""));
 }
 
 // True when the message is the person's own: a boundary they set, or their own feelings aimed at
@@ -102,13 +122,36 @@ export function appraisalAsFelt(empathyConfig, appraisal, empathy) {
   return asFelt;
 }
 
-// The appraisal for one character: unchanged unless the message is about the person themselves
-// and the config has an empathy section.
+// Being sent away, as this character takes it: a hurt that grows with how much they care, a
+// little agitation, less say in what happens, and no sense of safety. It reads as rejection.
+export function appraisalWhenPushedAway(empathyConfig, appraisal, empathy) {
+  const pushedAwayConfig = empathyConfig.pushedAway;
+  const hurt = pushedAwayConfig.baseHurt + empathy * pushedAwayConfig.hurtPerCare;
+  return {
+    ...appraisal,
+    goal_impact: rounded(-clampBetween(hurt, 0, 1)),
+    control: -pushedAwayConfig.controlLoss,
+    threat: rounded(empathy * pushedAwayConfig.threatPerCare),
+    safety: 0,
+    social: "rejection",
+    empathy,
+  };
+}
+
+// The appraisal for one character. Being pushed away lands on them; the person's own feelings
+// or boundaries are felt through empathy; anything else is appraised as it is. Unchanged when
+// the config has no empathy section.
 export function appraisalForCharacter({ storyConfig, appraisal, eventText, character, values }) {
   const empathyConfig = storyConfig.empathy;
-  if (!empathyConfig || !isAboutThemselves(eventText, character.name)) {
+  if (!empathyConfig) {
     return appraisal;
   }
   const empathy = empathyOf(empathyConfig, values, character.regard ?? 0);
+  if (empathyConfig.pushedAway && pushesAway(eventText)) {
+    return appraisalWhenPushedAway(empathyConfig, appraisal, empathy);
+  }
+  if (!isAboutThemselves(eventText, character.name)) {
+    return appraisal;
+  }
   return appraisalAsFelt(empathyConfig, appraisal, empathy);
 }

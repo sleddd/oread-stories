@@ -10,6 +10,7 @@ import {
   appraisalForCharacter,
   empathyOf,
   isAboutThemselves,
+  pushesAway,
   setsBoundary,
 } from "../src/story/empathy.js";
 
@@ -115,4 +116,68 @@ test("venting about your day leaves a character in love concerned, not angry", a
   const aimedAtHim = await moodAfterVenting({ regard: 2, message: AIMED_AT_HIM });
   assert.notEqual(aimedAtHim.engine.lastAppraisal.social, "intimacy");
   assert.ok(aimedAtHim.engine.stress > 0, "anger aimed at him still lands on him");
+});
+
+// What the emotion model really hears in "I want to be alone": the speaker's desire, not what it
+// means to the one sent away.
+const WANTING_TO_BE_ALONE = { desire: 0.54, neutral: 0.25, sadness: 0.12 };
+
+test("asking to be alone or telling the character to go is recognised as pushing them away", () => {
+  for (const message of [
+    "I want to be alone.",
+    "I want to be alone, Liam.",
+    "Leave me alone.",
+    "Please just go.",
+    "Go away",
+    "I need some space right now",
+    "I don't want you here.",
+  ]) {
+    assert.equal(pushesAway(message), true, message);
+  }
+  for (const message of [
+    "no I am working.",
+    "not now",
+    "I just got home",
+    "Let's go to the market",
+    "I was alone all day and it was awful",
+  ]) {
+    assert.equal(pushesAway(message), false, message);
+  }
+});
+
+test("being pushed away hurts, and hurts more the more the character cares", () => {
+  const reading = { goal_impact: 0.2, novelty: 0, control: 0, threat: 0, safety: 0.3 };
+  function felt(regard) {
+    return appraisalForCharacter({
+      storyConfig,
+      appraisal: { ...reading, social: "intimacy" },
+      eventText: "I want to be alone.",
+      character: { name: "Liam", regard },
+      values: {},
+    });
+  }
+  const inLove = felt(2);
+  const neutral = felt(0);
+  const despising = felt(-2);
+  for (const appraisal of [inLove, neutral, despising]) {
+    assert.equal(appraisal.social, "rejection");
+    assert.ok(appraisal.goal_impact < 0);
+    assert.equal(appraisal.safety, 0);
+  }
+  assert.ok(inLove.goal_impact < neutral.goal_impact, "it hurts the one who loves her most");
+  assert.ok(neutral.goal_impact < despising.goal_impact);
+});
+
+test("telling a character in love you want to be alone lowers his mood", async () => {
+  const emotionClassifier = { classify: async () => WANTING_TO_BE_ALONE };
+  const { services } = makeApp({ storyConfig, emotionClassifier });
+  const story = await services.stories.create({ title: "The House" });
+  const liam = await services.cast.create(story.id, { name: "Liam", role: "ai", regard: 2 });
+  const moodBefore = (await services.cast.personalityOf(story.id, liam.id).get()).mood;
+  const chat = await services.chats.create({ storyId: story.id });
+  const events = await drain(services.chats.send(chat.id, "I want to be alone."));
+  const sceneEvent = events.find((event) => event.type === "engine");
+  const played = sceneEvent.characters.find((entry) => entry.characterId === liam.id);
+  assert.equal(played.engine.lastAppraisal.social, "rejection");
+  assert.ok(played.personality.personality.mood.p < moodBefore.p, "he is hurt by it");
 });

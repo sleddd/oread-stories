@@ -94,13 +94,19 @@
   },
 
   "empathy": {
-    "description": "How a character takes the person's own feelings (a message about themselves, not aimed at the character). Empathy 0..1 = baseline + regard (-2 despises .. +2 in love) x regardWeight + each dial x its weight. The more empathy, the more a hard moment becomes concern (goal_impact x concernShare, no threat, no loss of control, safety at least trustSafety) instead of an attack; at closenessThreshold and above it counts as intimacy.",
+    "description": "How a character takes the person's own feelings (a message about themselves, not aimed at the character). Empathy 0..1 = baseline + regard (-2 despises .. +2 in love) x regardWeight + each dial x its weight. The more empathy, the more a hard moment becomes concern (goal_impact x concernShare, no threat, no loss of control, safety at least trustSafety) instead of an attack; at closenessThreshold and above it counts as intimacy. Being pushed away (\"I want to be alone\", \"go away\") is the exception: it lands on the character as rejection, with goal_impact -(baseHurt + empathy x hurtPerCare), threat empathy x threatPerCare, control -controlLoss and no safety, so it hurts more the more they care.",
     "baseline": 0.4,
     "regardWeight": 0.25,
     "dialWeights": { "communion": 0.1, "reactivity": -0.08, "attach_avoidance": -0.05 },
     "concernShare": 0.3,
     "trustSafety": 0.3,
-    "closenessThreshold": 0.6
+    "closenessThreshold": 0.6,
+    "pushedAway": {
+      "baseHurt": 0.3,
+      "hurtPerCare": 0.5,
+      "threatPerCare": 0.3,
+      "controlLoss": 0.3
+    }
   },
 
   "ledgerLimit": 60,
