@@ -265,7 +265,6 @@ export function createFakeApi(overrides = {}) {
       messages: [],
       estimate: { system: 1, messages: 0, total: 1 },
     }),
-    undoShift: vi.fn().mockResolvedValue(personalityView),
     sendMessage: vi.fn().mockResolvedValue(undefined),
     requestReply: vi.fn().mockResolvedValue(undefined),
     getSettings: vi.fn().mockResolvedValue(sampleSettings()),

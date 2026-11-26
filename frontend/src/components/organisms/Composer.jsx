@@ -3,7 +3,6 @@
 import styled from "styled-components";
 import { View, Row, Text } from "../../ui/primitives/index.js";
 import { Button, TextArea } from "../atoms/index.js";
-import { ShiftPending } from "../molecules/index.js";
 import { COMPOSER_HINT } from "../../content/copy.js";
 
 const Container = styled(View)`
@@ -78,11 +77,9 @@ export function Composer({
   isBusy,
   busyStatus,
   tokenEstimate,
-  pendingShift,
   onDraftChange,
   onSend,
   onStop,
-  onUndoShift,
 }) {
   function sendDraft() {
     const text = draft.trim();
@@ -100,12 +97,9 @@ export function Composer({
     }
   }
 
-  const showsPendingShift = Boolean(pendingShift) && !isBusy;
-
   return (
     <Container>
       <Inner>
-        {showsPendingShift && <ShiftPending summary={pendingShift.summary} onUndo={onUndoShift} />}
         <InputBox>
           <MessageInput
             nativeID="composer-input"

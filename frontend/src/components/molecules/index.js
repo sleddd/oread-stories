@@ -11,7 +11,6 @@ export { ChatListItem } from "./ChatListItem.jsx";
 export { RoleplayText } from "./RoleplayText.jsx";
 export { MessageTools } from "./MessageTools.jsx";
 export { MessageBubble } from "./MessageBubble.jsx";
-export { ShiftPending } from "./ShiftNotices.jsx";
 export { RuleBuilder, RuleItem } from "./Rules.jsx";
 export { Section, StatGrid, WarningNote } from "./Panels.jsx";
 export { Toast } from "./Toast.jsx";

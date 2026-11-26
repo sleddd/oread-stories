@@ -168,11 +168,9 @@ describe("Composer", () => {
       draft: "Hello",
       isBusy: false,
       tokenEstimate: "~12 tokens",
-      pendingShift: null,
       onDraftChange: vi.fn(),
       onSend: vi.fn(),
       onStop: vi.fn(),
-      onUndoShift: vi.fn(),
       ...overrides,
     };
     renderWithTheme(<Composer {...props} />);
@@ -195,17 +193,15 @@ describe("Composer", () => {
     expect(props.onSend).not.toHaveBeenCalled();
   });
 
-  it("turns Send into Stop while a reply is written and hides the pending shift", async () => {
-    const props = renderComposer({ isBusy: true, pendingShift: { summary: "far more warm" } });
+  it("turns Send into Stop while a reply is written", async () => {
+    const props = renderComposer({ isBusy: true });
     expect(screen.getByText("Writing…")).toBeInTheDocument();
-    expect(screen.queryByText("far more warm")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(props.onStop).toHaveBeenCalled();
   });
 
-  it("shows the pending shift and token estimate when idle", () => {
-    renderComposer({ pendingShift: { summary: "far more warm" } });
-    expect(screen.getByText("far more warm")).toBeInTheDocument();
+  it("shows the token estimate when idle", () => {
+    renderComposer();
     expect(screen.getByText("~12 tokens")).toBeInTheDocument();
   });
 });

@@ -117,7 +117,7 @@ test("the reply style decides between spoken replies and story prose", () => {
   assert.match(narration, /Never use asterisks/);
   assert.doesNotMatch(narration, /Keep it to a natural length/);
   assert.match(narration, /Never send the person away/, "conduct rules apply to both");
-  assert.match(narration, /meet it with warmth first/);
+  assert.match(narration, /always reacts to what just happened/);
 });
 
 test("the time line gives the writer's local time and mentions only a noticeable gap", () => {

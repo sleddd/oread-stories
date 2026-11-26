@@ -84,7 +84,6 @@ function useChatPageActions() {
       sendMessage: state.sendMessage,
       requestReply: state.requestReply,
       stopReply: state.stopReply,
-      undoShift: state.undoShift,
       startEditingMessage: state.startEditingMessage,
       cancelEditingMessage: state.cancelEditingMessage,
       saveMessageEdit: state.saveMessageEdit,
@@ -298,11 +297,9 @@ function LoadedChatPage({ state, actions }) {
           isBusy={isBusy}
           busyStatus={BUSY_STATUS_BY_PHASE[state.streamingReply?.phase]}
           tokenEstimate={state.context ? formatTokenCount(state.context.estimate.total) : ""}
-          pendingShift={activeChat?.pendingShift}
           onDraftChange={actions.setDraft}
           onSend={actions.sendMessage}
           onStop={actions.stopReply}
-          onUndoShift={actions.undoShift}
         />
       }
       inspector={

@@ -14,7 +14,6 @@ import {
   MessageTools,
   MessageBubble,
   RoleplayText,
-  ShiftPending,
   RuleBuilder,
   StatGrid,
   Toast,
@@ -365,16 +364,6 @@ describe("RoleplayText", () => {
     expect(screen.getByText("Fine, then.").closest("span").parentElement).toHaveTextContent(
       "“Fine, then.”",
     );
-  });
-});
-
-describe("pending shift notice", () => {
-  it("offers to undo a pending shift", async () => {
-    const onUndo = vi.fn();
-    renderWithTheme(<ShiftPending summary="far more gloomy" onUndo={onUndo} />);
-    expect(screen.getByText("far more gloomy")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(onUndo).toHaveBeenCalled();
   });
 });
 

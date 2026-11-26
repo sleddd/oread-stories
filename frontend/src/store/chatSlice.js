@@ -284,15 +284,6 @@ export function createChatSlice({ api, platform }) {
         await updateActiveChat(() => api.deleteMessage(get().activeChat.id, message.id));
       },
 
-      async undoShift() {
-        const chat = get().activeChat;
-        if (!chat) {
-          return;
-        }
-        await get().runPersonalityAction(() => api.undoShift(chat.id));
-        await get().refreshActiveStory();
-      },
-
       // Clears the chat's stress and scene history. Trait drift already applied stays.
       async resetStoryEngine() {
         const chat = get().activeChat;

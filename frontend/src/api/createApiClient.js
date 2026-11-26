@@ -239,7 +239,6 @@ export function createApiClient({
       }
       return request("GET", `/chats/${segment(chatId)}/context?${query}`);
     },
-    undoShift: (chatId) => request("POST", `/chats/${segment(chatId)}/shift/undo`),
     resetStoryEngine: (chatId) => request("POST", `/chats/${segment(chatId)}/engine/reset`),
     sendMessage: (chatId, content, options) => {
       const body = { content, timeZone: currentTimeZone() };
