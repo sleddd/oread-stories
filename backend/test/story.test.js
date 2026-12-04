@@ -14,7 +14,12 @@ import {
 import { updateStress } from "../src/story/stress.js";
 import { effectiveMetatraits, effectivePersonality } from "../src/story/effectivePersonality.js";
 import { detectPatterns, driftValues } from "../src/story/traitDrift.js";
-import { appendToLedger, initialEngineState } from "../src/story/engineState.js";
+import { FROM_REPLY, appendToLedger, initialEngineState } from "../src/story/engineState.js";
+import {
+  impulseWhileHurt,
+  isCarryingHurt,
+  settlingShare,
+} from "../src/story/lingeringHurt.js";
 import { runScene } from "../src/story/runScene.js";
 import { describeEngine } from "../src/story/describeEngine.js";
 import { normalizePersonality } from "../src/lore/personality.js";
@@ -223,4 +228,76 @@ test("a scene moves the mood, raises stress, logs the scene and drifts traits on
   assert.equal(view.recentScenes[0].scene, 3);
   assert.ok(view.drift.some((entry) => entry.name === "Attachment anxiety"));
   assert.ok(view.masterDials.stability.effective < view.masterDials.stability.base);
+});
+
+test("a hurt holds through scenes that do nothing about it, and settles once relieved", () => {
+  const baseline = { p: 1, a: 0, d: 0 };
+  const hurtMood = { p: -0.5, a: 0.8, d: 0.2 };
+  const quiet = { p: 0, a: 0, d: 0 };
+  assert.equal(isCarryingHurt(storyConfig, hurtMood, baseline), true);
+  assert.equal(isCarryingHurt(storyConfig, { p: 0.8, a: 0, d: 0 }, baseline), false);
+
+  const smallTalk = appraisal({ goal_impact: 0.8 });
+  const makingAmends = appraisal({ goal_impact: 0.3, safety: 0.8 });
+  const heldShare = settlingShare(storyConfig, { mood: hurtMood, baseline, appraisal: smallTalk });
+  const easedShare = settlingShare(storyConfig, {
+    mood: hurtMood,
+    baseline,
+    appraisal: makingAmends,
+  });
+  assert.equal(heldShare, storyConfig.moodDynamics.lingering.hold);
+  assert.ok(easedShare > heldShare * 3);
+
+  const scene = { storyConfig, mood: hurtMood, baseline, impulse: quiet, stability: 2 };
+  const asBefore = updateMood(scene);
+  const held = updateMood({ ...scene, settling: heldShare });
+  const eased = updateMood({ ...scene, settling: easedShare });
+  assert.ok(held.p < eased.p && eased.p < asBefore.p, "relief decides how far a hurt settles");
+  assert.ok(held.p < -0.2, "small talk leaves most of it where it was");
+
+  const pleasantry = { p: 0.9, a: 0, d: 0 };
+  const insult = { p: -0.9, a: 0, d: 0 };
+  const fromThem = { share: heldShare, from: "scene" };
+  assert.ok(impulseWhileHurt(pleasantry, fromThem).p < 0.2, "a pleasantry barely reaches them");
+  assert.deepEqual(impulseWhileHurt(insult, fromThem), insult, "a further hurt lands in full");
+  assert.deepEqual(
+    impulseWhileHurt(pleasantry, { share: heldShare, from: FROM_REPLY }),
+    pleasantry,
+    "their own change of heart is theirs",
+  );
+
+  const glad = { p: 1.8, a: 0, d: 0 };
+  const gladShare = settlingShare(storyConfig, { mood: glad, baseline, appraisal: smallTalk });
+  assert.equal(gladShare, 1, "a good mood fades the way it always did");
+});
+
+test("a scene records the hurt a character carries, from when it began until it clears", () => {
+  let personality = personalityWith({ values: { valence: 1.5 } });
+  let engineState = undefined;
+  function play(sceneAppraisal, from) {
+    const outcome = runScene({
+      lore,
+      storyConfig,
+      personality,
+      engineState,
+      appraisal: sceneAppraisal,
+      timestamp: 1,
+      from,
+    });
+    personality = outcome.personality;
+    engineState = outcome.engineState;
+  }
+  play(appraisal({ goal_impact: -1, threat: 1, social: "hostility" }));
+  assert.deepEqual(engineState.hurt, { since: 1, social: "hostility" });
+  assert.equal(engineState.ledger[0].from, "scene");
+
+  play(appraisal({}), FROM_REPLY);
+  play(appraisal({}));
+  assert.deepEqual(engineState.hurt, { since: 1, social: "hostility" }, "it is still carried");
+  assert.equal(engineState.ledger[1].from, FROM_REPLY);
+
+  for (let scene = 0; scene < 4; scene += 1) {
+    play(appraisal({ goal_impact: 0.6, safety: 0.9, social: "kindness" }));
+  }
+  assert.equal(engineState.hurt, null, "enough relief clears it");
 });

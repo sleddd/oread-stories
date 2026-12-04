@@ -2,6 +2,8 @@
 // resting mood, then takes the scene's jolt:
 //   mood = baseline + (mood - baseline) * (1 - decay) + impulse * gain
 // Labile characters feel events harder (more gain); stable ones settle back faster (more decay).
+// A hurt settles only as far as the scene relieves it (story/lingeringHurt.js), which arrives
+// here as `settling`, the share of the usual decay to apply.
 import { clamp } from "../lore/dials.js";
 import { metatraits } from "../lore/metatraits.js";
 import { MOOD_AXES } from "../lore/mood.js";
@@ -53,8 +55,9 @@ export function moodResponsiveness(storyConfig, stability) {
   };
 }
 
-export function updateMood({ storyConfig, mood, baseline, impulse, stability }) {
-  const { gain, decay } = moodResponsiveness(storyConfig, stability);
+export function updateMood({ storyConfig, mood, baseline, impulse, stability, settling = 1 }) {
+  const { gain, decay: fullDecay } = moodResponsiveness(storyConfig, stability);
+  const decay = fullDecay * settling;
   const nextMood = {};
   for (const moodAxis of MOOD_AXES) {
     const distanceFromBaseline = mood[moodAxis] - baseline[moodAxis];

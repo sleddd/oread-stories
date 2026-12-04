@@ -7,17 +7,23 @@
 // the story engine keep reading the original story.
 import { buildSystemPrefix, playerCharacterOf } from "../prompt/systemPrefix.js";
 import { buildCharacterSheet } from "../prompt/characterSheet.js";
+import { describeFeeling } from "../prompt/describeFeeling.js";
 import { buildSceneNote } from "../prompt/sceneNote.js";
 import { sceneText } from "../prompt/describeScene.js";
 import { describeTime } from "../prompt/describeTime.js";
 import { selectWorldNotes } from "../prompt/worldNotes.js";
 import { selectWorldState } from "../prompt/worldState.js";
-import { selectMemories, recentMemories } from "../prompt/selectMemories.js";
+import {
+  selectMemories,
+  recentMemories,
+  significantMemories,
+} from "../prompt/selectMemories.js";
 import { describeMemoryLine, assignShortIds } from "../prompt/memoryLines.js";
 import { triggeredMemories } from "../memory/triggeredMemories.js";
 import { searchMemories } from "../memory/searchMemories.js";
 import { presentAiCharacters } from "../stories/predictSpeaker.js";
 import { personalityOfCharacter } from "../stories/characterPersonality.js";
+import { engineStateOf } from "../stories/chatEngines.js";
 import { moodLabel } from "../lore/mood.js";
 import { workingMemoryEntries, windowStart, NARRATION_ROLE } from "./context.js";
 import { neutralizedForPrompt, neutralizePromptText } from "../prompt/promptSafety.js";
@@ -141,8 +147,9 @@ export function createTurnPrompt({ lore, storyEngine, memoryIndex }) {
       minimumScore: MEANING_SEARCH_MINIMUM_SCORE,
     });
     const searched = [...searchedByNewest, ...searchedByRecent];
+    const significant = significantMemories(speaker.memory);
     const recent = recentMemories(speaker.memory);
-    const selected = selectMemories({ triggered, searched, recent });
+    const selected = selectMemories({ triggered, significant, searched, recent });
     return assignShortIds(selected, shortIds).map(({ shortId, entry }) => {
       return describeMemoryLine(shortId, entry);
     });
@@ -204,16 +211,24 @@ export function createTurnPrompt({ lore, storyEngine, memoryIndex }) {
       worldFacts,
       shortIds,
     });
+    const promptSpeaker = neutralizedForPrompt(speaker);
+    const playerName = playerCharacterOf(story)?.name ?? "";
     const characterSheet = buildCharacterSheet({
       lore,
-      character: neutralizedForPrompt(speaker),
+      character: promptSpeaker,
       personality: effectivePersonalityOf(chat, speaker),
+      feelingLines: describeFeeling({
+        name: promptSpeaker.name,
+        playerName,
+        regard: speaker.regard ?? 0,
+        engineState: engineStateOf(chat, speaker.id),
+      }),
       memoryLines,
     });
     return buildSceneNote({
       scene: chat.scene,
       presentCharacters: describePresentCharacters(story, chat),
-      playerName: playerCharacterOf(story)?.name ?? "",
+      playerName,
       worldFacts,
       worldNotes: selectWorldNotes(story, scanText),
       characterSheet,

@@ -34,6 +34,10 @@ function describeDetails(entry, sourceLabel) {
   if (entry.about?.length) {
     details.push(`about ${entry.about.join(", ")}`);
   }
+  // The mood the character was in when the memory formed; kept even if the text is rewritten.
+  if (entry.feeling) {
+    details.push(`felt ${entry.feeling} at the time`);
+  }
   return details.join(" · ");
 }
 

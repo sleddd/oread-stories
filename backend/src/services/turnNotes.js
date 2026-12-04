@@ -16,6 +16,8 @@ import {
   revertWorldStateChanges,
 } from "../world/applyWorldStateOperations.js";
 import { playerCharacterOf } from "../prompt/systemPrefix.js";
+import { moodLabel } from "../lore/mood.js";
+import { personalityOfCharacter } from "../stories/characterPersonality.js";
 import { describeStory } from "./storyView.js";
 
 // The turn log keeps one entry per reply; the oldest drop off past this many.
@@ -64,7 +66,19 @@ function memoryIdsToForget(memoryChanges, revertedEntryIds) {
   return [...revertedEntryIds, ...removedIds.map((change) => change.before.id)];
 }
 
-export function createTurnNotes({ storyRepository, repository, memoryIndex, now, newId }) {
+const NEUTRAL_MOOD = "neutral";
+
+// The mood a character is in right now, for stamping the memories they form: "" when neutral,
+// since a memory made in no particular mood has nothing to keep.
+function feelingOfCharacter(lore, character) {
+  const label = moodLabel(lore, personalityOfCharacter(lore, character)).label;
+  if (label === NEUTRAL_MOOD) {
+    return "";
+  }
+  return label;
+}
+
+export function createTurnNotes({ lore, storyRepository, repository, memoryIndex, now, newId }) {
   // Applies the story-side notes (updates, memory, world state) in one story write.
   async function applyToStory({ chat, parsed, previousEntry, turnSource, timestamp }) {
     return storyRepository.updateStory(chat.storyId, (story) => {
@@ -83,6 +97,7 @@ export function createTurnNotes({ storyRepository, repository, memoryIndex, now,
         turnSource: { chatId: chat.id, turn: turnSource.turn },
         timestamp,
         newId,
+        feelingOf: (character) => feelingOfCharacter(lore, character),
       });
       const worldState = applyWorldStateOperations({
         story,

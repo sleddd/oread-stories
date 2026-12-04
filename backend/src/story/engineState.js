@@ -1,10 +1,15 @@
-// A chat's story-engine state: the scene count, current stress, the last appraisal, the ledger
-// of past appraisals (the character's memory of what happened) and the total drift per trait.
+// A chat's story-engine state: the scene count, current stress, the last appraisal, the hurt the
+// character is carrying (story/lingeringHurt.js), the ledger of past appraisals (the character's
+// memory of what happened) and the total drift per trait.
+
+// Where a scene's event came from: something that happened to the character, or their own reply.
+export const FROM_SCENE = "scene";
+export const FROM_REPLY = "reply";
 
 const DRIFT_DECIMALS = 3;
 
 export function initialEngineState() {
-  return { scene: 0, stress: 0, lastAppraisal: null, ledger: [], drift: {} };
+  return { scene: 0, stress: 0, lastAppraisal: null, hurt: null, ledger: [], drift: {} };
 }
 
 // Fills gaps in state saved by older versions, or creates it for chats that have none.

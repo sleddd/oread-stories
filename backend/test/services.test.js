@@ -94,7 +94,7 @@ test("personality patch merges dials and returns the derived view", async () => 
   assert.equal(personality.values.communion, 1.5);
   assert.equal(personality.values.valence, 0);
   assert.equal(personality.mood.p, 1);
-  assert.match(derived.prompt, /You are warm and attentive/);
+  assert.match(derived.prompt, /You are warm\. You pay attention/);
   assert.equal((await service.read()).personality.values.communion, 1.5);
 });
 

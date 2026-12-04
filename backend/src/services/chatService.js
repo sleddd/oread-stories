@@ -127,7 +127,14 @@ export function createChatService({
     streamingGuard,
   });
   const turnPrompt = createTurnPrompt({ lore, storyEngine, memoryIndex });
-  const turnNotes = createTurnNotes({ storyRepository, repository, memoryIndex, now, newId });
+  const turnNotes = createTurnNotes({
+    lore,
+    storyRepository,
+    repository,
+    memoryIndex,
+    now,
+    newId,
+  });
   const generateReply = createReplyGenerator({
     lore,
     repository,

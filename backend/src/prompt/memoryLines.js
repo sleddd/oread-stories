@@ -1,14 +1,22 @@
 // How a memory entry reads in the prompt: its short id (so the character can rewrite or remove
-// it), then its text and what it is about. Memories were written by the model on earlier turns,
-// so their text is neutralized here (memory search keeps reading the original entries).
+// it), then its text, what it is about and how the character felt when it formed. Memories were
+// written by the model on earlier turns, so their text is neutralized here (memory search keeps
+// reading the original entries).
 import { neutralizePromptText } from "./promptSafety.js";
 
 export function describeMemoryLine(shortId, entry) {
-  let about = "";
+  const details = [];
   if (entry.about.length > 0) {
-    about = ` (about ${entry.about.join(", ")})`;
+    details.push(`about ${entry.about.join(", ")}`);
   }
-  return neutralizePromptText(`[${shortId}] ${entry.text}${about}`);
+  if (entry.feeling) {
+    details.push(`felt ${entry.feeling} at the time`);
+  }
+  let detailText = "";
+  if (details.length > 0) {
+    detailText = ` (${details.join("; ")})`;
+  }
+  return neutralizePromptText(`[${shortId}] ${entry.text}${detailText}`);
 }
 
 // Gives each entry a short id ("m1", "m2", …) for this turn. `shortIds` maps short id → entry

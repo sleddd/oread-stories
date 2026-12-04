@@ -87,8 +87,16 @@ function memoryNote(playerName) {
       "instead: fold in what's new and raise its importance if it matters more now. A pattern " +
       "that keeps happening is one memory that grows, not a new memory each time. Add only what " +
       "no shown memory covers.",
+    "- Importance is what a moment meant, not how often it happens. Something that happened " +
+      "only once can matter most: a first time, a rupture, a kindness or a wrong they didn't " +
+      "see coming, a moment that changed how they see someone, themselves or what they believe. " +
+      "Give a moment like that its own memory and a high importance; never fold it into a habit.",
+    "- Say how it felt, not only what happened. When something hurt and was mended later, the " +
+      "memory keeps both, the hurt as it was and then the mending. Making peace doesn't rewrite " +
+      "what it was like.",
     '- {"op":"identity","text":"…"} rewrites who they are, who they want to be and who they ' +
-      "were, only when that has changed.",
+      "were, only when that has changed. Earlier versions are kept for them, so write who they " +
+      "are now.",
     '- {"op":"thread","text":"…"} rewrites what they are in the middle of: what they are doing, ' +
       "what they are waiting for, and what they have decided but not done yet. Keep it current.",
     '- When another character tells them about the past, add it with "toldBy":"Name".',

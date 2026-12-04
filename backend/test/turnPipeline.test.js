@@ -12,7 +12,14 @@ import { describeTime } from "../src/prompt/describeTime.js";
 import { buildSceneNote } from "../src/prompt/sceneNote.js";
 import { selectWorldNotes } from "../src/prompt/worldNotes.js";
 import { selectWorldState } from "../src/prompt/worldState.js";
-import { selectMemories, recentMemories } from "../src/prompt/selectMemories.js";
+import {
+  selectMemories,
+  recentMemories,
+  significantMemories,
+} from "../src/prompt/selectMemories.js";
+import { describeMemoryLine } from "../src/prompt/memoryLines.js";
+import { describeFeeling } from "../src/prompt/describeFeeling.js";
+import { initialEngineState } from "../src/story/engineState.js";
 import { triggeredMemories } from "../src/memory/triggeredMemories.js";
 import { predictSpeaker } from "../src/stories/predictSpeaker.js";
 import { createHeaderFilter } from "../src/stream/headerFilter.js";
@@ -639,4 +646,119 @@ test("world state set replaces by subject, remove drops it, and the cap holds", 
     apply([{ op: "set", subject: `thing ${index}`, fact: "here" }]);
   }
   assert.equal(story.worldState.length, MAX_WORLD_STATE_FACTS);
+});
+
+test("the memories that mattered most come along whatever the moment is about", () => {
+  const habit = memory("m-habit", "person", "Jenny hums when she cooks.", { importance: 2 });
+  const rupture = memory("m-rupture", "event", "The night Brann left.", {
+    importance: 5,
+    updated: 10,
+  });
+  const first = memory("m-first", "event", "The first time Jenny trusted me.", {
+    importance: 4,
+    updated: 20,
+  });
+  const identity = memory("m-identity", "identity", "Who I am.", { importance: 5 });
+  const significant = significantMemories([habit, rupture, first, identity]);
+  assert.deepEqual(
+    significant.map((entry) => entry.id),
+    ["m-rupture", "m-first"],
+  );
+  const selected = selectMemories({ significant, searched: [habit], recent: [habit, first] });
+  assert.deepEqual(
+    selected.map((entry) => entry.id),
+    ["m-rupture", "m-first", "m-habit"],
+  );
+});
+
+test("a new memory keeps how its character felt when it formed, and a memory line says so", () => {
+  const story = sampleStory();
+  applyMemory(
+    story,
+    { Mara: [{ op: "add", kind: "event", about: ["Brann"], text: "Brann shoved me." }] },
+    { feelingOf: () => "angry" },
+  );
+  const entry = story.characters[0].memory[0];
+  assert.equal(entry.feeling, "angry");
+  applyMemoryOperations({
+    story,
+    presentCharacterIds: ["mara"],
+    characterNotes: parseMemoryNote({
+      Mara: [{ op: "update", id: entry.id, text: "Brann shoved me. We made it up." }],
+    }),
+    turnSource: { chatId: "chat-1", turn: 3 },
+    timestamp: TIMESTAMP + 1,
+    newId: sequence("entry"),
+    feelingOf: () => "joyful",
+  });
+  assert.equal(entry.feeling, "angry", "making it up doesn't rewrite how it felt");
+  assert.equal(
+    describeMemoryLine("m1", entry),
+    "[m1] Brann shoved me. We made it up. (about Brann; felt angry at the time)",
+  );
+  const plainEntry = memory("plain", "self", "I like rain.");
+  assert.equal(describeMemoryLine("m2", plainEntry), "[m2] I like rain.");
+});
+
+test("a rewritten sense of self keeps who the character was, and the sheet shows it", () => {
+  const story = sampleStory();
+  const mara = story.characters[0];
+  applyMemory(story, { Mara: [{ op: "identity", text: "I keep everyone out." }] });
+  applyMemory(story, { Mara: [{ op: "identity", text: "I keep everyone out." }] });
+  const identity = mara.memory.find((entry) => entry.kind === "identity");
+  assert.deepEqual(identity.earlier ?? [], [], "the same words again add nothing");
+
+  const { changes } = applyMemory(story, {
+    Mara: [{ op: "identity", text: "I am learning to let Jenny in." }],
+  });
+  assert.deepEqual(identity.earlier, [{ text: "I keep everyone out.", until: TIMESTAMP }]);
+  const sheet = buildCharacterSheet({
+    lore,
+    character: mara,
+    personality: normalizePersonality(lore, {}),
+    memoryLines: [],
+  });
+  assert.match(sheet, /Mara's sense of self: I am learning to let Jenny in\./);
+  assert.match(sheet, /Who Mara was before that changed, oldest first:\n- I keep everyone out\./);
+
+  revertMemoryChanges(story, changes);
+  const reverted = mara.memory.find((entry) => entry.kind === "identity");
+  assert.equal(reverted.text, "I keep everyone out.");
+  assert.deepEqual(reverted.earlier ?? [], []);
+});
+
+test("the sheet says where the speaker's feeling comes from, without saying what to do", () => {
+  const struck = { goal_impact: -0.7, novelty: 0, control: -0.3, threat: 0.7, safety: 0 };
+  const engineState = {
+    ...initialEngineState(),
+    scene: 5,
+    stress: 1.2,
+    hurt: { since: 2, social: "hostility" },
+    ledger: [
+      { scene: 4, from: "scene", appraisal: { ...struck, social: "hostility" } },
+      { scene: 5, from: "reply", appraisal: { ...struck, goal_impact: 0.9, social: "praise" } },
+    ],
+  };
+  const lines = describeFeeling({ name: "Liam", playerName: "Jenny", regard: 2, engineState });
+  assert.deepEqual(lines, [
+    "Where Liam's feeling comes from:",
+    "- What just happened reached Liam as an attack: it hurt, it felt like a threat and it was " +
+      "out of their hands.",
+    "- This did not start just now. Liam has been carrying a hurt since earlier, from an attack, " +
+      "and nothing since has settled it.",
+    "- Liam has been under strain for a while and is nearer their edge than usual.",
+    "- Underneath whatever this moment brings, Liam is in love with Jenny. That is a lasting " +
+      "feeling. A mood doesn't undo it, and it doesn't undo the mood: both are true at once.",
+  ]);
+
+  const untouched = describeFeeling({ name: "Liam", engineState: initialEngineState() });
+  assert.deepEqual(untouched, []);
+  const sheet = buildCharacterSheet({
+    lore,
+    character: character("liam", "Liam"),
+    personality: normalizePersonality(lore, {}),
+    feelingLines: lines,
+    memoryLines: [],
+  });
+  assert.ok(sheet.includes(lines.join("\n")));
 });

@@ -61,13 +61,16 @@ export function newCharacter({ id, name, role, personality, fields = {} }) {
   };
 }
 
-export function newMemoryEntry({ id, input, source, timestamp }) {
+// `feeling` is the mood the character was in when the memory formed ("" when unknown or
+// neutral). It stays with the memory even if the text is later rewritten.
+export function newMemoryEntry({ id, input, source, timestamp, feeling = "" }) {
   return {
     id,
     kind: input.kind,
     text: input.text,
     about: input.about ?? [],
     importance: input.importance ?? DEFAULT_MEMORY_IMPORTANCE,
+    feeling,
     source,
     created: timestamp,
     updated: timestamp,

@@ -257,6 +257,13 @@ describe("MemoryEditor", () => {
     expect(screen.getByText(/Told by Jenny · First chat, turn 2/)).toBeInTheDocument();
   });
 
+  it("says how the character felt when a memory formed", async () => {
+    const hurt = sampleMemoryEntry({ id: "hurt", feeling: "angry" });
+    renderEditor({ entries: [hurt] });
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByText(/felt angry at the time/)).toBeInTheDocument();
+  });
+
   it("lists each kind oldest first, so a new memory joins the bottom", async () => {
     const older = sampleMemoryEntry({
       id: "older",

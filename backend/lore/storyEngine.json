@@ -57,7 +57,12 @@
     "gainBase": 1.5,
     "gainPerStability": -0.5,
     "decayBase": 0.4,
-    "decayPerStability": 0.2
+    "decayPerStability": 0.2,
+    "lingering": {
+      "description": "A hurt is not the same as a passing mood. While pleasure sits more than margin below the resting mood, the usual decay is multiplied by share = hold + (1 - hold) x relief, where relief 0..1 is the scene's safety. Good things that happen to the character (positive pleasure impulse) are multiplied by the same share; their own reply always lands in full. So a hurt mostly holds through scenes that do nothing about it, and settles once something makes the character feel safe again.",
+      "margin": 0.4,
+      "hold": 0.2
+    }
   },
 
   "stress": {
@@ -106,6 +111,18 @@
       "hurtPerCare": 0.5,
       "threatPerCare": 0.3,
       "controlLoss": 0.3
+    },
+    "struck": {
+      "description": "Being hit, shoved or stamped on by the person. The emotion model hears a calm description of the act, not what it is to be on the end of it, so it is recognised by its words and lands as hostility: goal_impact at most -hurt, threat at least threat, no safety, and control = agency x controlPerAgency, so a commanding character stands their ground (anger) and a yielding one feels powerless (fear).",
+      "hurt": 0.7,
+      "threat": 0.7,
+      "controlPerAgency": 0.3
+    },
+    "apology": {
+      "description": "An apology to a character who is carrying a hurt. The emotion model hears the speaker's remorse and sadness, which would otherwise land on the character as a loss. When remorse is at least minimumRemorse it is taken as repair instead: goal_impact remorse x ease, safety at least remorse x safety, no threat. It eases the hurt; it does not erase it.",
+      "minimumRemorse": 0.4,
+      "ease": 0.4,
+      "safety": 0.6
     }
   },
 

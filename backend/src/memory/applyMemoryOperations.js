@@ -2,7 +2,11 @@
 // the scene can write memory; the player's character never gets memories written by the AI.
 // Every change is returned as a log entry with the entry before and after, so the turn can show
 // what changed and a regenerated reply can undo it (see revertMemoryChanges).
+// Two things are kept that the note doesn't write itself: a new memory carries the mood its
+// character was in when it formed, and a rewritten sense of self keeps the earlier ones, so
+// what a character has been through isn't flattened into how they see it today.
 import { newMemoryEntry } from "../stories/factories.js";
+import { MAX_EARLIER_SELVES } from "../stories/limits.js";
 import { findCharacterByName } from "../stories/noteValues.js";
 
 function canWriteMemory(character, presentCharacterIds) {
@@ -32,15 +36,28 @@ function snapshot(entry) {
   return structuredClone(entry);
 }
 
-function addEntry({ story, character, operation, turnSource, timestamp, newId }) {
+function addEntry({ story, character, operation, turnSource, timestamp, newId, feelingOf }) {
   const { op, toldBy, ...input } = operation;
   const source = sourceFor(story, operation, turnSource);
-  const entry = newMemoryEntry({ id: newId(), input, source, timestamp });
+  const feeling = feelingOf(character);
+  const entry = newMemoryEntry({ id: newId(), input, source, timestamp, feeling });
   character.memory.push(entry);
   return { before: null, after: snapshot(entry) };
 }
 
+// The senses of self an identity entry has held before, oldest first, with the one about to be
+// replaced added. Rewriting it with the same words adds nothing.
+function earlierSelves(identity, newText, timestamp) {
+  const earlier = identity.earlier ?? [];
+  if (identity.text === newText) {
+    return earlier;
+  }
+  const withCurrent = [...earlier, { text: identity.text, until: timestamp }];
+  return withCurrent.slice(-MAX_EARLIER_SELVES);
+}
+
 // Identity and thread entries are one per character: rewritten in place, or created once.
+// A rewritten identity keeps who the character was before; a thread is only ever the present.
 function rewriteSingleEntry({ character, operation, turnSource, timestamp, newId }) {
   const existing = character.memory.find((entry) => entry.kind === operation.op);
   if (!existing) {
@@ -50,6 +67,9 @@ function rewriteSingleEntry({ character, operation, turnSource, timestamp, newId
     return { before: null, after: snapshot(entry) };
   }
   const before = snapshot(existing);
+  if (operation.op === "identity") {
+    existing.earlier = earlierSelves(existing, operation.text, timestamp);
+  }
   Object.assign(existing, { text: operation.text, source: { ...turnSource }, updated: timestamp });
   return { before, after: snapshot(existing) };
 }
@@ -81,8 +101,13 @@ function applyOperation(context) {
   return changeExistingEntry(context);
 }
 
+function noFeeling() {
+  return "";
+}
+
 // characterNotes: from parseMemoryNote. shortIds: short id → entry id for this turn.
-// turnSource: { chatId, turn }. Returns { changes, rejected }.
+// turnSource: { chatId, turn }. feelingOf(character): the mood a new memory is stamped with.
+// Returns { changes, rejected }.
 export function applyMemoryOperations({
   story,
   presentCharacterIds,
@@ -91,6 +116,7 @@ export function applyMemoryOperations({
   turnSource,
   timestamp,
   newId,
+  feelingOf = noFeeling,
 }) {
   const changes = [];
   const rejected = [];
@@ -109,6 +135,7 @@ export function applyMemoryOperations({
         turnSource,
         timestamp,
         newId,
+        feelingOf,
       });
       if (applied) {
         changes.push({ characterId: character.id, op: operation.op, ...applied });

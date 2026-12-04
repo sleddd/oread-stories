@@ -82,7 +82,7 @@ test("GET /lore returns controls only", async () => {
 test("personality: PATCH validates and returns the prompt; presets 404 when unknown", async () => {
   const validPatch = await requestJson("PATCH", "/personality", { values: { agency: 1.2 } });
   assert.equal(validPatch.status, 200);
-  assert.match((await validPatch.json()).derived.prompt, /You speak with confidence/);
+  assert.match((await validPatch.json()).derived.prompt, /You are sure of yourself/);
 
   const invalidPatch = await requestJson("PATCH", "/personality", { values: { agency: "lots" } });
   assert.equal(invalidPatch.status, 400);

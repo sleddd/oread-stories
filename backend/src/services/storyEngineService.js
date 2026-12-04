@@ -11,6 +11,7 @@ import { appraisalForCharacter } from "../story/empathy.js";
 import { effectivePersonality } from "../story/effectivePersonality.js";
 import { describeEngine } from "../story/describeEngine.js";
 import { clamp } from "../lore/dials.js";
+import { FROM_REPLY } from "../story/engineState.js";
 import { engineStateOf, setEngineState } from "../stories/chatEngines.js";
 import { presentAiCharacters } from "../stories/predictSpeaker.js";
 
@@ -53,21 +54,24 @@ export function createStoryEngineService({
 
   // Runs the scene for one character and saves its moved personality. Returns its outcome.
   // The scene is taken the way this character takes it: the person's own hard feelings become
-  // concern in one who loves them (story/empathy.js).
+  // concern in one who loves them, a blow lands as one, and an apology eases a hurt they are
+  // carrying (story/empathy.js).
   async function playSceneFor({ chat, storyId, character, appraisal, eventText }) {
     const personality = characterPersonalities.forCharacter(storyId, character.id);
     const currentPersonality = await personality.get();
+    const engineState = engineStateOf(chat, character.id);
     const outcome = runScene({
       lore,
       storyConfig,
       personality: currentPersonality,
-      engineState: engineStateOf(chat, character.id),
+      engineState,
       appraisal: appraisalForCharacter({
         storyConfig,
         appraisal,
         eventText,
         character,
         values: currentPersonality.values,
+        carriesHurt: Boolean(engineState.hurt),
       }),
       timestamp: now(),
     });
@@ -156,6 +160,7 @@ export function createStoryEngineService({
       engineState,
       appraisal,
       timestamp: now(),
+      from: FROM_REPLY,
     });
     const personalityView = await personality.set(outcome.personality);
     await repository.updateChat(chatId, (chatToChange) => {

@@ -12,6 +12,7 @@ import {
   isAboutThemselves,
   pushesAway,
   setsBoundary,
+  strikes,
 } from "../src/story/empathy.js";
 
 const storyConfig = loadStoryConfig();
@@ -180,4 +181,92 @@ test("telling a character in love you want to be alone lowers his mood", async (
   const played = sceneEvent.characters.find((entry) => entry.characterId === liam.id);
   assert.equal(played.engine.lastAppraisal.social, "rejection");
   assert.ok(played.personality.personality.mood.p < moodBefore.p, "he is hurt by it");
+});
+
+test("hitting, shoving or stamping on the character is recognised as a blow", () => {
+  const blows = [
+    "*I stomp on your toe as hard as I can*",
+    "*slaps Liam hard*",
+    "*I slap you across the face*",
+    "*I barrel into you and knock you to the floor*",
+    "*stomps on Liam's toe*",
+  ];
+  for (const message of blows) {
+    assert.equal(strikes(message, "Liam"), true, message);
+  }
+  const notBlows = [
+    "you hit the nail on the head",
+    "*playfully punches your arm*",
+    "I would never hit you",
+    "hit you up later?",
+    "*I accidentally trip over your foot*",
+    "he slapped her at the party",
+    "I'm so sorry I hit you. Please forgive me.",
+    "I kicked off my shoes and sat next to you",
+  ];
+  for (const message of notBlows) {
+    assert.equal(strikes(message, "Liam"), false, message);
+  }
+});
+
+test("a blow lands as hostility however flatly it was written, even on one in love", () => {
+  // What the emotion model makes of "*I stomp on your toe*": almost nothing.
+  const flatReading = { goal_impact: -0.03, novelty: 0, control: 0, threat: 0.07, safety: 0.05 };
+  const felt = appraisalForCharacter({
+    storyConfig,
+    appraisal: { ...flatReading, social: "none" },
+    eventText: "*I stomp on your toe as hard as I can*",
+    character: { name: "Liam", regard: 2 },
+    values: { communion: 2 },
+  });
+  assert.equal(felt.social, "hostility");
+  assert.ok(felt.goal_impact <= -empathyConfig.struck.hurt);
+  assert.ok(felt.threat >= empathyConfig.struck.threat);
+  assert.equal(felt.safety, 0);
+
+  function controlWhenStruck(agency) {
+    const taken = appraisalForCharacter({
+      storyConfig,
+      appraisal: { ...flatReading, social: "none" },
+      eventText: "*slaps Liam hard*",
+      character: { name: "Liam", regard: 0 },
+      values: { agency },
+    });
+    return taken.control;
+  }
+  assert.ok(controlWhenStruck(2) > 0, "a commanding character stands their ground");
+  assert.ok(controlWhenStruck(-2) < 0, "a yielding one feels it is out of their hands");
+});
+
+test("an apology eases a character who is carrying a hurt, and only then", () => {
+  // What the emotion model makes of "I'm so sorry I hit you": the speaker's remorse and sadness.
+  const remorseful = {
+    goal_impact: -0.85,
+    novelty: 0,
+    control: -0.21,
+    threat: 0.02,
+    safety: 0.11,
+    social: "abandonment",
+    emotions: [
+      { label: "remorse", score: 0.76 },
+      { label: "sadness", score: 0.5 },
+    ],
+  };
+  function felt(carriesHurt) {
+    return appraisalForCharacter({
+      storyConfig,
+      appraisal: remorseful,
+      eventText: "I'm so sorry I hit you. Please forgive me.",
+      character: { name: "Liam", regard: 2 },
+      values: {},
+      carriesHurt,
+    });
+  }
+  const whileHurt = felt(true);
+  assert.equal(whileHurt.social, "repair");
+  assert.ok(whileHurt.goal_impact > 0 && whileHurt.safety > 0.4);
+  assert.equal(whileHurt.threat, 0);
+
+  const withNothingToMend = felt(false);
+  assert.equal(withNothingToMend.social, "abandonment", "appraised as it is");
 });

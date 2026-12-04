@@ -59,6 +59,8 @@ export const MAX_MEMORY_ABOUT_LENGTH = 80;
 export const MIN_MEMORY_IMPORTANCE = 1;
 export const MAX_MEMORY_IMPORTANCE = 5;
 export const DEFAULT_MEMORY_IMPORTANCE = 3;
+// How many earlier senses of self an identity entry keeps when it is rewritten.
+export const MAX_EARLIER_SELVES = 5;
 
 export const WORLD_NOTE_CATEGORIES = [
   "general",
