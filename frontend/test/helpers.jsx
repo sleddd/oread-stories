@@ -181,6 +181,8 @@ export function sampleSettings(overrides = {}) {
     provider: "anthropic",
     anthropic: { model: "claude-sonnet-5-5", baseUrl: "https://api.anthropic.com" },
     openai: { model: "gpt-5-mini", baseUrl: "https://api.openai.com/v1" },
+    kimi: { model: "", baseUrl: "https://api.moonshot.ai/v1" },
+    deepseek: { model: "" },
     gemini: { model: "gemini-2.5-flash" },
     bedrock: { region: "us-east-1", model: "" },
     generation: { maxTokens: 1024, temperature: "" },
@@ -190,6 +192,8 @@ export function sampleSettings(overrides = {}) {
     secrets: {
       anthropic: { apiKey: { source: "saved", hint: "…1234" } },
       openai: { apiKey: { source: "" } },
+      kimi: { apiKey: { source: "" } },
+      deepseek: { apiKey: { source: "" } },
       gemini: { apiKey: { source: "" } },
       bedrock: {
         accessKeyId: { source: "" },

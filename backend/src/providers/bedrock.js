@@ -1,9 +1,10 @@
 // AWS Bedrock adapter using the Converse API. Authenticates with a Bedrock API key or a signed
-// (SigV4) access key pair.
+// (SigV4) access key pair. Only the model families in bedrockModelFamilies.js are listed or used.
 import { awsEvents } from "./awsEvents.js";
 import { signAws } from "./signAws.js";
 import { normalizeMessages } from "./normalizeMessages.js";
 import { hasTemperature, providerFetch, throwResponseError } from "./providerHttp.js";
+import { SUPPORTED_FAMILY_NAMES, isSupportedBedrockModel } from "./bedrockModelFamilies.js";
 
 const DEFAULT_REGION = "us-east-1";
 const SIGNING_SERVICE = "bedrock";
@@ -140,6 +141,12 @@ async function* stream(config, request) {
   if (!request.model) {
     throw new Error("Pick a Bedrock model ID in Settings.");
   }
+  if (!isSupportedBedrockModel(request.model)) {
+    throw new Error(
+      `"${request.model}" isn't a model Oread uses on Bedrock. In Settings, pick a ` +
+        `${SUPPORTED_FAMILY_NAMES} model.`,
+    );
+  }
   const response = await bedrockRequest(config, {
     runtime: true,
     method: "POST",
@@ -186,8 +193,8 @@ async function listFoundationModels(config) {
   }));
 }
 
-// Lists inference profiles and on-demand models. Either source may fail (e.g. missing
-// permissions); only fail overall when nothing could be listed.
+// Lists inference profiles and on-demand models of the supported families. Either source may
+// fail (e.g. missing permissions); only fail overall when nothing could be listed.
 async function listModels(config) {
   const found = [];
   const errors = [];
@@ -201,7 +208,7 @@ async function listModels(config) {
   if (!found.length && errors.length) {
     throw errors[0];
   }
-  return found;
+  return found.filter((model) => isSupportedBedrockModel(model.id));
 }
 
 export const bedrock = { stream, listModels };

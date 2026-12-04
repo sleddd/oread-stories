@@ -5,6 +5,10 @@ import { normalizeMessages } from "../src/providers/normalizeMessages.js";
 import { sseEvents } from "../src/providers/sseEvents.js";
 import { signAws } from "../src/providers/signAws.js";
 import { featherless } from "../src/providers/featherless.js";
+import { kimi } from "../src/providers/kimi.js";
+import { deepseek } from "../src/providers/deepseek.js";
+import { bedrock } from "../src/providers/bedrock.js";
+import { isSupportedBedrockModel } from "../src/providers/bedrockModelFamilies.js";
 import { createModelService } from "../src/services/modelService.js";
 import { createStopMarkerFilter } from "../src/providers/stopMarkers.js";
 import {
@@ -286,3 +290,117 @@ test("model sizes are read from Featherless's model classes", () => {
   assert.equal(bigEnough("minimax-m2", 131072), true);
   assert.equal(bigEnough("llama31-70b", 8192), false);
 });
+
+async function collectChunks(events) {
+  const chunks = [];
+  for await (const chunk of events) {
+    chunks.push(chunk);
+  }
+  return chunks;
+}
+
+test("kimi streams from Moonshot's API, or the other platform's, and needs a key", async () => {
+  const streamBody =
+    'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
+    'data: {"choices":[{"delta":{},"finish_reason":"stop",' +
+    '"usage":{"prompt_tokens":12,"completion_tokens":3}}]}\n\ndata: [DONE]\n\n';
+  const fake = fakeFetch(() => new Response(streamBody, { status: 200 }));
+  const request = { model: "kimi-model", system: "Be Mara.", messages: [], maxTokens: 512 };
+  const config = { apiKey: "moonshot-key", fetchFunction: fake.fetchFunction };
+
+  const chunks = await collectChunks(kimi.stream(config, request));
+  assert.deepEqual(chunks, [{ text: "Hello" }, { usage: { stop: "stop", input: 12, output: 3 } }]);
+  assert.equal(fake.calls[0].url, "https://api.moonshot.ai/v1/chat/completions");
+  assert.equal(fake.calls[0].options.headers.authorization, "Bearer moonshot-key");
+  assert.equal(JSON.parse(fake.calls[0].options.body).max_tokens, 512);
+
+  const chinaConfig = { ...config, baseUrl: "https://api.moonshot.cn/v1/" };
+  await collectChunks(kimi.stream(chinaConfig, request));
+  assert.equal(fake.calls[1].url, "https://api.moonshot.cn/v1/chat/completions");
+
+  const withoutKey = kimi.stream({ fetchFunction: fake.fetchFunction }, request);
+  await assert.rejects(withoutKey.next(), /Kimi API key is not set/);
+});
+
+test("deepseek streams from its own API, asks for token counts and needs a key", async () => {
+  const streamBody =
+    'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
+    'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3}}\n\n' +
+    "data: [DONE]\n\n";
+  const fake = fakeFetch(() => new Response(streamBody, { status: 200 }));
+  const request = { model: "deepseek-model", system: "Be Mara.", messages: [], maxTokens: 512 };
+  const config = { apiKey: "deepseek-key", fetchFunction: fake.fetchFunction };
+
+  const chunks = await collectChunks(deepseek.stream(config, request));
+  assert.deepEqual(chunks, [{ text: "Hello" }, { usage: { input: 12, output: 3 } }]);
+  assert.equal(fake.calls[0].url, "https://api.deepseek.com/chat/completions");
+  const body = JSON.parse(fake.calls[0].options.body);
+  assert.equal(body.max_tokens, 512);
+  assert.deepEqual(body.stream_options, { include_usage: true });
+
+  const withoutKey = deepseek.stream({ fetchFunction: fake.fetchFunction }, request);
+  await assert.rejects(withoutKey.next(), /DeepSeek API key is not set/);
+});
+
+test("bedrock models count as supported by their vendor, with or without a geography", () => {
+  const supportedIds = [
+    "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "us.deepseek.r1-v1:0",
+    "mistral.mistral-large-2402-v1:0",
+    "moonshot.kimi-k2-thinking",
+    "openai.gpt-oss-120b-1:0",
+    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/eu.mistral.pixtral-large-2502-v1:0",
+  ];
+  for (const modelId of supportedIds) {
+    assert.equal(isSupportedBedrockModel(modelId), true, modelId);
+  }
+  const unsupportedIds = [
+    "amazon.nova-pro-v1:0",
+    "us.meta.llama3-3-70b-instruct-v1:0",
+    "cohere.command-r-plus-v1:0",
+    "ai21.jamba-1-5-large-v1:0",
+  ];
+  for (const modelId of unsupportedIds) {
+    assert.equal(isSupportedBedrockModel(modelId), false, modelId);
+  }
+});
+
+test("bedrock lists only the supported families, and refuses any other model", async () => {
+  const profiles = {
+    inferenceProfileSummaries: [
+      { inferenceProfileId: "us.anthropic.claude-model", inferenceProfileName: "US Claude" },
+      { inferenceProfileId: "us.amazon.nova-pro-v1:0", inferenceProfileName: "US Nova Pro" },
+    ],
+  };
+  const foundationModels = {
+    modelSummaries: [
+      onDemandModel("deepseek.v3-v1:0", "DeepSeek", "DeepSeek-V3.1"),
+      onDemandModel("meta.llama3-3-70b-instruct-v1:0", "Meta", "Llama 3.3 70B"),
+      onDemandModel("moonshot.kimi-k2-thinking", "Moonshot AI", "Kimi K2 Thinking"),
+    ],
+  };
+  const fake = fakeFetch((url) => {
+    if (url.includes("/inference-profiles")) {
+      return jsonAnswer(profiles);
+    }
+    return jsonAnswer(foundationModels);
+  });
+  const config = { apiKey: "bedrock-key", fetchFunction: fake.fetchFunction };
+
+  const models = await bedrock.listModels(config);
+  assert.deepEqual(
+    models.map((model) => model.id),
+    ["us.anthropic.claude-model", "deepseek.v3-v1:0", "moonshot.kimi-k2-thinking"],
+  );
+
+  const request = { model: "amazon.nova-pro-v1:0", system: "S", messages: [], maxTokens: 64 };
+  const callsBefore = fake.calls.length;
+  await assert.rejects(bedrock.stream(config, request).next(), /isn't a model Oread uses/);
+  assert.equal(fake.calls.length, callsBefore);
+});
+
+function onDemandModel(modelId, providerName, modelName) {
+  return { modelId, providerName, modelName, inferenceTypesSupported: ["ON_DEMAND"] };
+}

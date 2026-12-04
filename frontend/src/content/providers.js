@@ -50,6 +50,50 @@ export const PROVIDERS = [
     ],
   },
   {
+    id: "kimi",
+    name: "Kimi",
+    description: "Moonshot AI's Kimi models through Moonshot's own API.",
+    fields: [
+      {
+        key: "apiKey",
+        label: "API key",
+        kind: "secret",
+        hint: "From platform.moonshot.ai, or set MOONSHOT_API_KEY.",
+      },
+      {
+        key: "model",
+        label: "Model",
+        kind: "model",
+        hint: "Use Fetch to list the Kimi models your account can call.",
+      },
+      {
+        key: "baseUrl",
+        label: "Base URL",
+        kind: "text",
+        hint: "https://api.moonshot.ai/v1 · Mainland China accounts: https://api.moonshot.cn/v1",
+      },
+    ],
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    description: "DeepSeek's API directly.",
+    fields: [
+      {
+        key: "apiKey",
+        label: "API key",
+        kind: "secret",
+        hint: "From platform.deepseek.com, or set DEEPSEEK_API_KEY.",
+      },
+      {
+        key: "model",
+        label: "Model",
+        kind: "model",
+        hint: "Use Fetch to list the DeepSeek models your account can call.",
+      },
+    ],
+  },
+  {
     id: "gemini",
     name: "Gemini",
     description: "Google's Gemini API (AI Studio key).",
@@ -66,7 +110,7 @@ export const PROVIDERS = [
   {
     id: "bedrock",
     name: "AWS Bedrock",
-    description: "Claude, Llama, Mistral, Nova and others through the Bedrock Converse API.",
+    description: "Claude, Kimi, DeepSeek, Mistral and OpenAI models through the Bedrock Converse API.",
     fields: [
       {
         key: "region",
@@ -92,7 +136,10 @@ export const PROVIDERS = [
         key: "model",
         label: "Model or inference profile ID",
         kind: "model",
-        hint: "Newer models usually need a cross-region profile ID such as us.anthropic.… — use Fetch to list what your account can call.",
+        hint:
+          "Claude, Kimi, DeepSeek, Mistral and OpenAI models only. Newer ones usually need a " +
+          "cross-region profile ID such as us.anthropic.… — use Fetch to list what your " +
+          "account can call.",
       },
     ],
   },

@@ -1,5 +1,5 @@
-// The Chat Completions protocol shared by OpenAI and the servers that copy it (Featherless,
-// OpenRouter, Ollama, vLLM…). Each adapter built here says where it points, whether it needs a
+// The Chat Completions protocol shared by OpenAI and the servers that copy it (Kimi, DeepSeek,
+// Featherless, OpenRouter, Ollama, vLLM…). Each adapter built here says where it points, whether it needs a
 // key, and how to read its model list; streaming and errors work the same for all of them.
 import { sseEvents } from "./sseEvents.js";
 import { normalizeMessages } from "./normalizeMessages.js";
@@ -27,6 +27,8 @@ async function listEveryModel(config, fetchListing) {
 //   baseUrlOf(config)  the API root, without a trailing slash
 //   isKeyRequired(config)
 //   usesNewTokenLimit(config)  true where the server wants max_completion_tokens
+//   asksForUsage(config)       true where token counts only come when asked for; by default,
+//                              wherever the new token limit is used
 //   extraHeaders       sent with every call
 //   endsAtChatMarkers  true for servers running open-weight models, which can write past their
 //                      own end-of-turn marker (see stopMarkers.js)
@@ -38,6 +40,7 @@ export function createOpenAiCompatibleAdapter({
   baseUrlOf,
   isKeyRequired,
   usesNewTokenLimit = () => false,
+  asksForUsage = usesNewTokenLimit,
   extraHeaders = {},
   endsAtChatMarkers = false,
   samplingSettings = {},
@@ -66,9 +69,11 @@ export function createOpenAiCompatibleAdapter({
     // OpenAI's own API renamed the limit; most compatible servers still read max_tokens.
     if (usesNewTokenLimit(config)) {
       body.max_completion_tokens = request.maxTokens;
-      body.stream_options = { include_usage: true };
     } else {
       body.max_tokens = request.maxTokens;
+    }
+    if (asksForUsage(config)) {
+      body.stream_options = { include_usage: true };
     }
     if (hasTemperature(request.temperature)) {
       body.temperature = Number(request.temperature);
@@ -92,9 +97,11 @@ export function createOpenAiCompatibleAdapter({
     if (choice?.finish_reason) {
       usage.stop = choice.finish_reason;
     }
-    if (data.usage) {
-      usage.input = data.usage.prompt_tokens;
-      usage.output = data.usage.completion_tokens;
+    // Most servers report token counts beside the choices; Moonshot (Kimi) puts them inside.
+    const tokenCounts = data.usage || choice?.usage;
+    if (tokenCounts) {
+      usage.input = tokenCounts.prompt_tokens;
+      usage.output = tokenCounts.completion_tokens;
     }
     return choice?.delta?.content || null;
   }

@@ -125,8 +125,10 @@ You'll need [Node.js](https://nodejs.org) 20 or newer, and an API key from one o
 
 - Claude
 - OpenAI, or any OpenAI-compatible service
+- Kimi (Moonshot AI)
+- DeepSeek
 - Gemini
-- AWS Bedrock
+- AWS Bedrock (Claude, Kimi, DeepSeek, Mistral and OpenAI models)
 - [Featherless](https://featherless.ai), for open-weight models from Hugging Face
 
 ```sh
